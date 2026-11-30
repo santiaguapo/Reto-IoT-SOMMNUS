@@ -22,8 +22,7 @@ Este proyecto consiste en un sistema IoT *wearable* diseñado para el monitoreo 
 2. **Validación en Borde (Edge):** El firmware valida la presencia de contacto físico (`averageIR >= 50000`) y rangos fisiológicos ($30\text{--}220\text{ lpm}$ y $1\text{--}100\%\,SpO_2$) antes de transmitir, evitando registros vacíos o ruidosos.
 3. **Red y Almacenamiento:** Transmisión inalámbrica mediante WiFi (`HTTP POST`) hacia endpoints en PHP (`conexion.php` y `recibirmediciones.php`), que validan los parámetros e insertan transacciones atómicas en MySQL (`datossommus`), con evolución planeada hacia broker MQTT (`reto2026/eq02/data`) y Node-RED.
 4. **Aplicación:** Visualización de registros históricos e indicadores biomédicos.
-5. **Negocio:** Esquema de monitoreo continuo con manejo confidencial de credenciales mediante variables de entorno y políticas de privacidad de datos de salud.
-
+5. **Negocio:** Esquema de monitoreo continuo con validaciones de integridad de datos y políticas de privacidad para información biomédica.
 ---
 
 ## Diseño de Hardware (Fritzing)
