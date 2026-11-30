@@ -30,12 +30,12 @@ Este proyecto consiste en un sistema IoT *wearable* diseñado para el monitoreo 
 El circuito integra los tres sensores sobre un bus I2C compartido alimentado a $3.3\,\text{V}$, validado tanto en prototipo como en diseño de tarjeta de circuito impreso (PCB) compacta de doble capa sin errores de DRC.
 
 ### Vista Protoboard (Conexiones de Prototipo)
-![Diagrama Protoboard SOMMNUS](hardware/somnus_protoboard.png)
+![Diagrama Protoboard SOMMNUS](docs/IoT%20Somnus%20Fritzing_pb.png)
 
 ### Vista PCB Compacta (Doble Capa)
-![Diseño PCB SOMMNUS](hardware/somnus_pcb.png)
+![Diseño PCB SOMMNUS](docs/IoT%20Somnus%20Fritzing_pcb.png)
 
-> El archivo editable de Fritzing (`IoT Somnus Fritzing.fzz`) se encuentra disponible en la carpeta `/hardware`.
+> El archivo editable de Fritzing (`IoT Somnus Fritzing.fzz`) se encuentra disponible en la carpeta [`/docs`](docs/IoT%20Somnus%20Fritzing.fzz).
 
 ---
 
