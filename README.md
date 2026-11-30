@@ -19,9 +19,9 @@ Este proyecto consiste en un sistema IoT *wearable* diseñado para el monitoreo 
 
 ## Arquitectura del Sistema
 1. **Percepción:** Sensores **MAX30102** (oximetría y pulso), **MCP9808** (temperatura de alta precisión) y **MPU-6050** (acelerómetro/giroscopio) conectados al microcontrolador ESP32 mediante bus I2C (`GPIO 21` SDA / `GPIO 22` SCL).
-2. **Red:** Transmisión inalámbrica mediante WiFi (802.11 b/g/n) empaquetando telemetría en formato JSON.
-3. **Procesamiento / Middleware:** Ingesta mediante Broker MQTT (`reto2026/eq02/data`), procesamiento y lógica de alertas en Node-RED, y almacenamiento en InfluxDB2/MongoDB.
-4. **Aplicación:** Visualización en tiempo real mediante un Dashboard en Grafana con indicadores biomédicos.
+2. **Red:** Transmisión inalámbrica mediante WiFi (802.11 b/g/n) enviando las lecturas biomédicas desde el microcontrolador hacia el servidor.
+3. **Procesamiento y Almacenamiento:** Recepción, validación e inserción transaccional en base de datos MySQL (`datossommus`) mediante endpoints en PHP (`conexion.php` y `recibirmediciones.php`), con evolución planeada hacia broker MQTT (`reto2026/eq02/data`) y Node-RED.
+4. **Aplicación:** Visualización en tiempo real mediante dashboard de indicadores biomédicos.
 5. **Negocio:** Sistema automático de alertas e historial clínico con políticas de privacidad de datos de salud.
 
 ---
@@ -39,15 +39,13 @@ El circuito integra los tres sensores sobre un bus I2C compartido alimentado a $
 
 ---
 
-## Contrato de Datos MQTT (JSON)
-**Tópico de publicación:** `reto2026/eq02/data`
+## Estructura del Repositorio
+- `/firmware`: Código fuente para el ESP32 (`somnus_esp32_http` con la integración multisensor por HTTP POST y prácticas previas de lectura).
+- `/backend_php`: Scripts de conexión PDO a MySQL (`conexion.php`) y recepción/validación de mediciones (`recibirmediciones.php`).
+- `/docs`: Archivo editable de Fritzing (`.fzz`), diagrama de protoboard, diseño PCB de doble capa, diagrama de arquitectura, bitácora y reportes de etapa.
 
-```json
-{
-  "device": "ESP32_SOMMNUS",
-  "spo2": 98,
-  "bpm": 72,
-  "temp_c": 36.6,
-  "accel_g": 1.02,
-  "fall_alert": false
-}
+---
+
+## Requisitos de Hardware y Software
+- **Hardware:** ESP32-DevKit1 (38 pines), MAX30102, MCP9808, MPU-6050.
+- **Software:** Arduino IDE, Fritzing, PHP / MySQL (XAMPP), Broker MQTT / Node-RED.
