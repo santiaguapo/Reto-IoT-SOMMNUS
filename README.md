@@ -2,7 +2,9 @@
 ## Prototipo Wearable IoT de Monitoreo Biomédico
 
 ## 📌 Descripción del Proyecto
-Este proyecto consiste en un sistema IoT *wearable* diseñado para el monitoreo continuo y no invasivo de variables biomédicas (oximetría $SpO_2$, frecuencia cardíaca, temperatura corporal y detección de movimiento/actividad física) utilizando el microcontrolador **ESP32-DevKit1**.
+**SOMMNUS CARE** es un sistema IoT *wearable* diseñado para el monitoreo continuo y no invasivo de variables biomédicas (oximetría $SpO_2$, frecuencia cardíaca, temperatura corporal y detección de movimiento/caídas) utilizando el microcontrolador **ESP32-DevKit1**, con visualización en tiempo real y alertas automáticas para prevención en adultos mayores o personas que viven solas.
+
+> **Aviso de Alcance:** Este proyecto es un prototipo académico y preventivo. No cuenta con certificación médica ni realiza diagnósticos clínicos automáticos.
 
 ---
 
@@ -18,38 +20,15 @@ Este proyecto consiste en un sistema IoT *wearable* diseñado para el monitoreo 
 ---
 
 ## Arquitectura del Sistema
-1. **Percepción:** Sensores **MAX30102** (oximetría y pulso), **TMP102** en dirección I2C `0x48` (temperatura) y **MPU-6050** en dirección `0x68` (acelerómetro/giroscopio) conectados al microcontrolador ESP32 mediante bus I2C compartido (`GPIO 21` SDA / `GPIO 22` SCL).
-2. **Validación en Borde (Edge):** El firmware valida la presencia de contacto físico (`averageIR >= 50000`) y rangos fisiológicos ($30\text{--}220\text{ lpm}$ y $1\text{--}100\%\,SpO_2$) antes de transmitir, evitando registros vacíos o ruidosos.
-3. **Red y Almacenamiento:** Transmisión inalámbrica mediante WiFi (`HTTP POST`) hacia endpoints en PHP (`conexion.php` y `recibirmediciones.php`), que validan los parámetros e insertan transacciones atómicas en MySQL (`datossommus`), con evolución planeada hacia broker MQTT (`reto2026/eq02/data`) y Node-RED.
-4. **Aplicación:** Visualización de registros históricos e indicadores biomédicos.
-5. **Negocio:** Esquema de monitoreo continuo con validaciones de integridad de datos y políticas de privacidad para información biomédica.
+1. **Percepción (Hardware):** Sensores **MAX30102** (`0x57` - oximetría y pulso), **TMP102 / WCMCU-9808** (`0x48` - temperatura corporal) y **MPU-6050** (`0x68` - acelerómetro/giroscopio) conectados al **ESP32-DevKit1** mediante bus $\text{I}^2\text{C}$ (`GPIO 21` SDA / `GPIO 22` SCL) y alimentados de forma autónoma mediante Powerbank ADATA de $5\,\text{V}$.
+2. **Red y Transporte:** Transmisión inalámbrica por Wi-Fi ($2.4\,\text{GHz}$) sobre protocolo **TCP/IP** enviando lecturas validadas en el borde (*Edge*) mediante peticiones **HTTP POST** cada 5 segundos.
+3. **Procesamiento y Almacenamiento:** Recepción, validación de rangos fisiológicos e inserción transaccional atómica en base de datos relacional **MariaDB** (`datossommus`, 9 tablas normalizadas) mediante endpoints en **PHP / PDO** (`conexion.php` y `recibirmediciones.php`).
+4. **Visualización y Alertas:** Monitoreo histórico y en tiempo real mediante **Grafana** con notificaciones automáticas de emergencia hacia **Telegram** ante umbrales críticos ($SpO_2 < 90\%$, $\text{FC} < 50$ o $> 100\text{ lpm}$, $\text{Temp} \ge 37.5\,^\circ\text{C}$ o $< 35\,^\circ\text{C}$, caídas e inactividad).
+
 ---
 
 ## Diseño de Hardware (Fritzing)
-El circuito integra los tres sensores sobre un bus I2C compartido alimentado a $3.3\,\text{V}$, validado tanto en prototipo como en diseño de tarjeta de circuito impreso (PCB) compacta de doble capa sin errores de DRC.
-
----
-
-## Evidencias de Funcionamiento (Flujo Completo)
-
-### 1. Persistencia Sincronizada en MariaDB (phpMyAdmin)
-Cada lectura validada por el ESP32 (`MAC: 8C:94:DF:48:EB:94`) se inserta mediante transacciones atómicas en PHP con la misma marca de tiempo (`timestamp`) en las cuatro tablas de medición (`medicionfrecuenciacardiaca`, `medicionoximetria`, `mediciontemperatura`, `medicionmovimiento`).
-
-![Registros en phpMyAdmin](docs/evidencias/01_phpmyadmin_tablas.png)
-
-### 2. Visualización en Tiempo Real e Indicadores (Grafana)
-Tablero conectado directamente a MariaDB con actualización cada 5 segundos para monitoreo continuo de series de tiempo y promedios acumulados por sesión.
-
-![Series de Tiempo Grafana](docs/evidencias/02_grafana_series_tiempo.png)
-![Promedios Grafana](docs/evidencias/03_grafana_promedios.png)
-
-### 3. Sistema de Alertas Automáticas (Telegram)
-Notificaciones instantáneas configuradas en Grafana Alerting ante valores fuera de rango fisiológico (hipoxia, taquicardia, temperatura anormal o inmovilidad prolongada).
-
-![Alertas en Telegram](docs/evidencias/04_telegram_alertas.png)
-
-
-> **Nota de modelado:** En los diagramas de Fritzing se emplea el módulo breakout **MCP9808** como representación física equivalente para el sensor de temperatura I2C **TMP102** utilizado en el firmware.
+El circuito integra los tres sensores sobre un bus $\text{I}^2\text{C}$ compartido alimentado a $3.3\,\text{V}$, validado tanto en prototipo como en diseño de tarjeta de circuito impreso (PCB) compacta de doble capa.
 
 ### Vista Protoboard (Conexiones de Prototipo)
 ![Diagrama Protoboard SOMMNUS](docs/IoT%20Somnus%20Fritzing_pb.png)
@@ -61,13 +40,50 @@ Notificaciones instantáneas configuradas en Grafana Alerting ante valores fuera
 
 ---
 
+## Evidencias de Funcionamiento (Flujo Completo)
+
+### 1. Persistencia Sincronizada en MariaDB (phpMyAdmin)
+Cada lectura validada por el ESP32 (`MAC: 8C:94:DF:48:EB:94`) se inserta mediante transacciones atómicas en PHP con la misma marca de tiempo (`timestamp`) en las cuatro tablas de medición (`medicionfrecuenciacardiaca`, `medicionoximetria`, `mediciontemperatura`, `medicionmovimiento`).
+
+![Tabla Frecuencia Cardíaca](docs/evidencias/03_phpmyadmin_tablas.png.jpeg)
+![Tabla Movimiento](docs/evidencias/04_phpmyadmin_tablas.png.jpeg)
+![Tabla Oximetría](docs/evidencias/05_phpmyadmin_tablas.png.jpeg)
+![Tabla Temperatura](docs/evidencias/06_phpmyadmin_tablas.png.jpeg)
+
+### 2. Visualización en Tiempo Real e Indicadores (Grafana)
+Tablero conectado directamente a MariaDB con actualización cada 5 segundos para monitoreo continuo de series de tiempo y promedios acumulados por sesión.
+
+![Series de Tiempo Grafana](docs/evidencias/02_grafana_series_tiempo.pn.jpeg)
+![Promedios Grafana](docs/evidencias/02_grafana_promedios.png.jpeg)
+
+### 3. Sistema de Alertas Automáticas (Telegram)
+Notificaciones instantáneas configuradas en Grafana Alerting ante valores fuera de rango fisiológico (hipoxia, taquicardia, temperatura anormal o inmovilidad prolongada).
+
+![Alertas Telegram 1](docs/evidencias/07_telegram_alertas.png.jpeg)
+![Alertas Telegram 2](docs/evidencias/08_telegram_alertas.png.jpeg)
+![Alertas Telegram 3](docs/evidencias/09_telegram_alertas.png.jpeg)
+
+---
+
 ## Estructura del Repositorio
-- `/firmware`: Código fuente para el ESP32 (`somnus_esp32_http/mandarabasedatosFINAL.ino` con integración multisensor por HTTP POST y prácticas previas de lectura).
-- `/backend_php`: Scripts de conexión PDO a MySQL (`conexion.php`) y recepción/validación transaccional de mediciones (`recibirmediciones.php`).
-- `/docs`: Archivo editable de Fritzing (`.fzz`), diagrama de protoboard, diseño PCB de doble capa, diagrama de arquitectura, bitácora y reportes de etapa.
+- `/firmware`: Código fuente en C++ para el ESP32 (`somnus_esp32_http` con la integración multisensor $\text{I}^2\text{C}$, filtrado infrarrojo de contacto y envío HTTP POST).
+- `/backend_php`: Scripts de conexión PDO a MariaDB (`conexion.php`) y recepción transaccional de mediciones (`recibirmediciones.php`).
+- `/docs`:
+  - [`Evidencia 1. Examen Argumentativo.pdf`](docs/Evidencia%201.%20Examen%20Argumentativo.pdf) — Reporte técnico final del proyecto.
+  - [`Presentacion_SOMMNUS.pdf`](docs/Presentacion_SOMMNUS.pdf) — Presentación ejecutiva del examen oral.
+  - [`GANTT_Reto_IoT_FINAL.xlsx`](docs/GANTT_Reto_IoT_FINAL.xlsx) — Cronograma final y desglose de costos (`$1,011.95 MXN`).
+  - Diagramas de Fritzing (`IoT Somnus Fritzing.fzz`, `IoT Somnus Fritzing_pb.png`, `IoT Somnus Fritzing_pcb.png`) y carpeta `/evidencias` con capturas reales del sistema.
+
+---
+
+## Guía Rápida de Despliegue
+1. **Base de Datos:** Iniciar Apache y MySQL en XAMPP y crear la base de datos `datossommus` en phpMyAdmin con sus 9 tablas normalizadas.
+2. **Backend:** Copiar la carpeta `/backend_php` dentro del directorio `htdocs` de XAMPP.
+3. **Firmware:** Abrir el código de `/firmware/somnus_esp32_http` en Arduino IDE, configurar las credenciales Wi-Fi y la dirección IPv4 local del servidor, y cargar al ESP32-DevKit1.
+4. **Visualización:** Conectar Grafana al origen de datos MySQL/MariaDB (`datossommus`) y configurar las reglas de alerta vinculadas al bot de Telegram.
 
 ---
 
 ## Requisitos de Hardware y Software
-- **Hardware:** ESP32-DevKit1 (38 pines), MAX30102, TMP102 (representado como MCP9808 en Fritzing), MPU-6050.
-- **Software:** Arduino IDE, Fritzing, PHP 8+ / MySQL (XAMPP), Broker MQTT / Node-RED (siguiente etapa).
+- **Hardware:** ESP32-DevKit1 (38 pines), MAX30102, TMP102 / WCMCU-9808, MPU-6050, Powerbank ADATA 5V.
+- **Software:** Arduino IDE, Fritzing, XAMPP (Apache, PHP 8+, MariaDB 10.4), Grafana y Telegram Bot API.
