@@ -28,6 +28,27 @@ Este proyecto consiste en un sistema IoT *wearable* diseñado para el monitoreo 
 ## Diseño de Hardware (Fritzing)
 El circuito integra los tres sensores sobre un bus I2C compartido alimentado a $3.3\,\text{V}$, validado tanto en prototipo como en diseño de tarjeta de circuito impreso (PCB) compacta de doble capa sin errores de DRC.
 
+---
+
+## Evidencias de Funcionamiento (Flujo Completo)
+
+### 1. Persistencia Sincronizada en MariaDB (phpMyAdmin)
+Cada lectura validada por el ESP32 (`MAC: 8C:94:DF:48:EB:94`) se inserta mediante transacciones atómicas en PHP con la misma marca de tiempo (`timestamp`) en las cuatro tablas de medición (`medicionfrecuenciacardiaca`, `medicionoximetria`, `mediciontemperatura`, `medicionmovimiento`).
+
+![Registros en phpMyAdmin](docs/evidencias/01_phpmyadmin_tablas.png)
+
+### 2. Visualización en Tiempo Real e Indicadores (Grafana)
+Tablero conectado directamente a MariaDB con actualización cada 5 segundos para monitoreo continuo de series de tiempo y promedios acumulados por sesión.
+
+![Series de Tiempo Grafana](docs/evidencias/02_grafana_series_tiempo.png)
+![Promedios Grafana](docs/evidencias/03_grafana_promedios.png)
+
+### 3. Sistema de Alertas Automáticas (Telegram)
+Notificaciones instantáneas configuradas en Grafana Alerting ante valores fuera de rango fisiológico (hipoxia, taquicardia, temperatura anormal o inmovilidad prolongada).
+
+![Alertas en Telegram](docs/evidencias/04_telegram_alertas.png)
+
+
 > **Nota de modelado:** En los diagramas de Fritzing se emplea el módulo breakout **MCP9808** como representación física equivalente para el sensor de temperatura I2C **TMP102** utilizado en el firmware.
 
 ### Vista Protoboard (Conexiones de Prototipo)
